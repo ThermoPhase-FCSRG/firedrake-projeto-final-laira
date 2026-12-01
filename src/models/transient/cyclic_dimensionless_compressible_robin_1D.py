@@ -149,7 +149,7 @@ p.assign(ic)
 # Teste da expressão UFL de Z(P)
 # ==========================================
 
-T_a = 300.0
+T_a = 373.15   # 100°C in Kelvin
 
 Z_expr = build_Z_expression(p, p_c, T_a)
 fp_expr = fp(p, p_c, T_a)
@@ -176,7 +176,7 @@ p_k.assign(ic)
 # ==========================================
 # Fator de compressibilidade interpolado
 # ==========================================
-T_a = 300.0
+T_a = 373.15   # 100°C in Kelvin
 
 Z_p = build_Z_expression(p, p_c, T_a)
 Z_pk = build_Z_expression(p_k, p_c, T_a)
