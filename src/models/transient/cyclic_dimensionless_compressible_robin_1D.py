@@ -43,6 +43,10 @@ from src.plotting.simulations.plot_1d import (
     plot_pressure_comparison_1d,
     plot_velocity_comparison_1d,
 )
+from src.interpolation.interpolators import (
+    build_Z_expression,
+    fp
+)
 
 # Mesh definition
 numel = 100 # mudei de 200 para 100 (!!!)
@@ -73,7 +77,7 @@ phi = Constant(0.15)        # porosity
 # kappa = Constant(2.6647e-13)     # permeability [m^2]
 # kappa = Constant(1.0e-18)
 kappa = Constant(1.0e-16)   # =0.0101325 mD TESTE (!!!)
-mu = Constant(0.94e-5)         # viscosity [Pa.s]  in a temperature of 50C
+mu = Constant(8.06e-6)         # viscosity [Pa.s]  in a temperature of 300K (27°C) and pressure of 10 MPa (100 bar)
 f = Constant(0.0)            # source term  
 
 # Characteristic scales
@@ -140,20 +144,52 @@ def update_well_pressures(T):
 p_k.assign(ic)
 p.assign(ic)
 
-""" não vai precisar para o caso admensionalizado
-# Compressibility factor fitted from PR-EoS in terms of pressure
-def Z(p):
-    return 1.0
 
-# Non-linear pressure term
-def fp(p):
-    return p / Z(p)
-""" 
+# ==========================================
+# Teste da expressão UFL de Z(P)
+# ==========================================
+
+T_a = 300.0
+
+Z_expr = build_Z_expression(p, p_c, T_a)
+fp_expr = fp(p, p_c, T_a)
+
+print("\nTeste de Z(P) no Firedrake:")
+
+for pressure in [1.0, 1.5, 2.0]:
+
+    p.assign(pressure)
+
+    z_value = assemble(Z_expr * dx)
+    fp_value = assemble(fp_expr * dx)
+
+    print(
+        f"P = {pressure:.1f} | "
+        f"Z = {float(z_value):.10f} | "
+        f"fp(P) = {float(fp_value):.10f}"
+    )
+
+# Restaura as condições iniciais
+p.assign(ic)
+p_k.assign(ic)
+
+# ==========================================
+# Fator de compressibilidade interpolado
+# ==========================================
+T_a = 300.0
+
+Z_p = build_Z_expression(p, p_c, T_a)
+Z_pk = build_Z_expression(p_k, p_c, T_a)
+
+A_p = p / Z_p       # auxiliar
+A_pk = p_k / Z_pk   # auxiliar
+
 # Residual variational formulation
-F = inner((p - p_k) / dT, v) * dx + inner(p * grad(p), grad(v)) * dx
+F = inner((A_p - A_pk) / dT, v) * dx + inner(A_p * grad(p), grad(v)) * dx
 F -= f * v * dx
-F += Gamma_left * p * (p - p_injection_left) * v * ds(1)   # Robin condition at x=0
-F += Gamma_right * p * (p - p_production_right) * v * ds(2)  # Robin condition at x=L
+F += Gamma_left * A_p * (p - p_injection_left) * v * ds(1)   # Robin condition at x=0
+F += Gamma_right * A_p * (p - p_production_right) * v * ds(2)  # Robin condition at x=L
+
 
 # Solver parameters
 solver_parameters = {
@@ -188,19 +224,34 @@ u_dimensional_time_series = [] # Lista para guardar velocidade dimensional ao lo
 u_c = float(kappa) * p_c / (float(mu) * L)
 print("Characteristic velocity =", u_c, "m/s")
 
+# ==========================================
+# Teste de convergência: 1 passo temporal
+# ==========================================
 
+update_well_pressures(T)
+
+solve(
+    F == 0,
+    p,
+    solver_parameters=solver_parameters
+)
+
+print("\nTeste de 1 passo com gás real:")
+print("Pressão mínima:", p.dat.data_ro.min())
+print("Pressão máxima:", p.dat.data_ro.max())
+# ------------------------------------------
 while T <= T_total:
     step += 1
 
     update_well_pressures(T)
     solve(F == 0, p, solver_parameters=solver_parameters)
     
-
+    """
     print(
     f"day={step:3d}, mode={operation_mode(T)}, "
     f"P_left={p.dat.data_ro[0]:.6f}, "
     f"P_right={p.dat.data_ro[-1]:.6f}"
-)
+    )""" 
 
 
     # ===== Pós-processamento da velocidade (TRANSIENTE) =====
@@ -306,5 +357,5 @@ plot_velocity_comparison_1d(
     velocity_dimensional_values=u_dimensional_time_series,
     u_c=u_c,
     time_steps=steps_to_compare,
-    figures_directory=FIGURES_SIM_IDEAL_TRANSIENT_ROBIN,
+    figures_directory=FIGURES_SIM_COMPRESSIBLE_TRANSIENT_ROBIN,
 )
