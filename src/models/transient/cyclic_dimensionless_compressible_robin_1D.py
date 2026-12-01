@@ -77,7 +77,7 @@ phi = Constant(0.15)        # porosity
 # kappa = Constant(2.6647e-13)     # permeability [m^2]
 # kappa = Constant(1.0e-18)
 kappa = Constant(1.0e-16)   # =0.0101325 mD TESTE (!!!)
-mu = Constant(8.06e-6)         # viscosity [Pa.s]  in a temperature of 300K (27°C) and pressure of 10 MPa (100 bar)
+mu = Constant(8.523751127227e-6)  # viscosity [Pa.s] at 373.15 K and 10 MPa
 f = Constant(0.0)            # source term  
 
 # Characteristic scales
@@ -96,7 +96,7 @@ T_total = t_total / t_c  # adimensional total time
 dT = (t_total / numero_de_dias) / t_c  # adimensional time step
 
 def operation_mode(T):
-    time_days = T * t_c / (24 * 3600)
+    time_days = round(T * t_c / (24 * 3600), 10)
     cycle_length = 90.0
     cycle_day = time_days % cycle_length
 
@@ -108,7 +108,7 @@ def operation_mode(T):
         return "production"
 
 
-for day in [0, 10, 30, 40, 60, 70, 90, 100, 120, 130, 150, 160, 180, 200, 300, 350]:
+for day in [0, 10, 29, 30, 40, 59, 60, 70, 89, 90, 100, 120, 130, 150, 160, 180, 200, 300, 350]:
     T_test = day * 24 * 3600 / t_c
     print(day, operation_mode(T_test))
 
@@ -200,6 +200,13 @@ solver_parameters = {
 
 # Iterating and solving over the time
 T = dT
+
+print("\nVerificação do tempo:")
+print("dT =", dT)
+print("T_total =", T_total)
+print("T inicial =", T)
+print("T_total / dT =", T_total / dT)
+
 step = 0
 x_values = mesh.coordinates.dat.data_ro # Laira
 
@@ -224,25 +231,18 @@ u_dimensional_time_series = [] # Lista para guardar velocidade dimensional ao lo
 u_c = float(kappa) * p_c / (float(mu) * L)
 print("Characteristic velocity =", u_c, "m/s")
 
-# ==========================================
-# Teste de convergência: 1 passo temporal
-# ==========================================
-
-update_well_pressures(T)
-
-solve(
-    F == 0,
-    p,
-    solver_parameters=solver_parameters
-)
-
-print("\nTeste de 1 passo com gás real:")
-print("Pressão mínima:", p.dat.data_ro.min())
-print("Pressão máxima:", p.dat.data_ro.max())
 # ------------------------------------------
-while T <= T_total:
-    step += 1
+# while T <= T_total:
+for step in range(1, numero_de_dias + 1):
+    # step += 1
+    if step in [29, 30, 59, 60, 89, 90, 91]:
+        time_days = T * t_c / (24 * 3600)
 
+        print(
+            f"step={step:3d} | "
+            f"time_days={time_days:.15f} | "
+            f"mode={operation_mode(T)}"
+        )
     update_well_pressures(T)
     solve(F == 0, p, solver_parameters=solver_parameters)
     
@@ -279,6 +279,11 @@ while T <= T_total:
     p_k.assign(p)
 
     T += dT
+
+print("Último T executado =", T - dT)
+print("T após o último incremento =", T)
+print("T_total =", T_total)
+
 
 print("Number of stored solutions:", len(p_values_deg1))
 
