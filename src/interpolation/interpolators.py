@@ -1,4 +1,4 @@
-# interpolators.py
+# python -m src.interpolation.interpolators
 
 import numpy as np
 from scipy.interpolate import RegularGridInterpolator
@@ -60,10 +60,55 @@ def build_Z_expression(P, p_c, T_a):
 
     return z_expr
 
-
 def fp(P, p_c, T_a):
     """
     Termo não linear da pressão: P/Z(P,T_a).
     """
 
     return P / build_Z_expression(P, p_c, T_a)
+
+def build_mu_expression(P, p_c, T_a):
+    """
+    Constrói uma expressão UFL para mu(P,T_a),
+    utilizando interpolação linear por trechos.
+
+    P: pressão adimensional do modelo
+    p_c: pressão característica [Pa]
+    T_a: temperatura fixa [K]
+    """
+
+    _, _, mu_interp = load_interpolators()
+
+    P_table = np.load("data/tables/P.npy")
+
+    points = np.column_stack((
+        P_table,
+        np.full(len(P_table), T_a)
+    ))
+
+    mu_table = mu_interp(points)
+
+    P_physical = p_c * P
+
+    mu_expr = Constant(float(mu_table[-1]))
+
+    for i in reversed(range(len(P_table) - 1)):
+
+        slope = (
+            (mu_table[i + 1] - mu_table[i])
+            / (P_table[i + 1] - P_table[i])
+        )
+
+        mu_segment = (
+            Constant(float(mu_table[i]))
+            + Constant(float(slope))
+            * (P_physical - Constant(float(P_table[i])))
+        )
+
+        mu_expr = conditional(
+            P_physical <= P_table[i + 1],
+            mu_segment,
+            mu_expr
+        )
+
+    return mu_expr
