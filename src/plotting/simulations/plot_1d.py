@@ -57,7 +57,7 @@ def plot_pressure_1d(
 
     plt.close(fig)
 
-def plot_pressure_regime_1d(
+def plot_pressure_regime_cicle1(
     pressure_values,
     x_values,
     time_days,
@@ -65,7 +65,7 @@ def plot_pressure_regime_1d(
     figures_directory,
 ):
     """
-    Plots 1D pressure profiles separated by operating regime.
+    Plots 1D pressure profiles separated by operating regime in the first cicle.
     """
 
     regime_order = [
@@ -178,8 +178,152 @@ def plot_velocity_1d(
     )
 
     plt.close(fig)
-        
-def plot_velocity_regime_1d(
+
+def _plot_pressure_days_by_regime(
+    x_values,
+    pressure_values,
+    days_by_regime,
+    figures_directory,
+    filename,
+    title,
+):
+    """
+    Plots selected pressure profiles in three panels,
+    separated by operating regime.
+    """
+
+    regime_order = [
+        "injection",
+        "stop",
+        "production",
+    ]
+
+    regime_titles = {
+        "injection": "Injection",
+        "stop": "Stop",
+        "production": "Production",
+    }
+
+    fig, axes = plt.subplots(
+        1,
+        3,
+        dpi=300,
+        figsize=(18, 5),
+        sharey=True,
+    )
+
+    for ax, regime in zip(axes, regime_order):
+
+        for day in days_by_regime[regime]:
+
+            pressure = pressure_values[day - 1]
+
+            # Cycle number: days 1-89 belong to cycle 1,
+            # days 90-179 to cycle 2, and so on.
+            cycle = day // 90 + 1
+
+            ax.plot(
+                x_values,
+                pressure,
+                linewidth=1.8,
+                label=f"Day {day} (Cycle {cycle})",
+            )
+
+        ax.set_title(regime_titles[regime])
+        ax.set_xlabel(r"$X$")
+        ax.set_xlim(0, 1)
+        ax.grid(True)
+        ax.legend(fontsize=8)
+
+    axes[0].set_ylabel(r"Dimensionless pressure, $P$")
+
+    fig.suptitle(title)
+
+    fig.tight_layout()
+
+    figures_directory = Path(figures_directory)
+    figures_directory.mkdir(
+        parents=True,
+        exist_ok=True,
+    )
+
+    fig.savefig(
+        figures_directory / filename,
+        dpi=300,
+        bbox_inches="tight",
+    )
+
+    plt.close(fig)
+
+
+def plot_pressure_all_cycles_regimes_1d(
+    x_values,
+    pressure_values,
+    figures_directory,
+):
+    """
+    Plots pressure profiles from all four cycles,
+    separated by operating regime.
+    """
+
+    days_by_regime = {
+        "injection": [
+            1, 15, 29,
+            90, 105, 119,
+            180, 195, 209,
+            270, 285, 299,
+        ],
+        "stop": [
+            30, 45, 59,
+            120, 135, 149,
+            210, 225, 239,
+            300, 315, 329,
+        ],
+        "production": [
+            60, 75, 89,
+            150, 165, 179,
+            240, 255, 269,
+            330, 345, 359,
+        ],
+    }
+
+    _plot_pressure_days_by_regime(
+        x_values=x_values,
+        pressure_values=pressure_values,
+        days_by_regime=days_by_regime,
+        figures_directory=figures_directory,
+        filename="cyclic-dimensionless-pressure-all-cycles-regimes-1d.png",
+        title="Dimensionless pressure profiles over four cycles",
+    )
+
+
+def plot_pressure_stage_starts_1d(
+    x_values,
+    pressure_values,
+    figures_directory,
+):
+    """
+    Plots the first saved pressure profile of each
+    operating stage in the four cycles.
+    """
+
+    days_by_regime = {
+        "injection": [1, 90, 180, 270],
+        "stop": [30, 120, 210, 300],
+        "production": [60, 150, 240, 330],
+    }
+
+    _plot_pressure_days_by_regime(
+        x_values=x_values,
+        pressure_values=pressure_values,
+        days_by_regime=days_by_regime,
+        figures_directory=figures_directory,
+        filename="cyclic-dimensionless-pressure-stage-starts-1d.png",
+        title="Dimensionless pressure at the beginning of each stage",
+    )
+
+# ============================================================
+def plot_velocity_regime_cicle1(
     x_values,
     velocity_values,
     figures_directory,

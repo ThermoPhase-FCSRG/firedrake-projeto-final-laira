@@ -27,6 +27,8 @@ Condição inicial:
 A discretização espacial é realizada pelo Método dos Elementos Finitos
 utilizando elementos de Lagrange contínuos (CG),
 e a discretização temporal é feita via esquema implícito de Euler.
+
+python -m src.models.transient.cyclic_dimensionless_compressible_robin_1D 
 """
 
 # Importing libraries
@@ -37,10 +39,12 @@ import matplotlib.pyplot as plt
 from src.utils.paths import FIGURES_SIM_COMPRESSIBLE_TRANSIENT_ROBIN
 from src.plotting.simulations.plot_1d import (
     plot_pressure_1d,
-    plot_pressure_regime_1d,
-    plot_velocity_1d,
-    plot_velocity_regime_1d,
+    plot_pressure_regime_cicle1,
     plot_pressure_comparison_1d,
+    plot_pressure_all_cycles_regimes_1d,
+    plot_pressure_stage_starts_1d,
+    plot_velocity_1d,
+    plot_velocity_regime_cicle1,
     plot_velocity_comparison_1d,
 )
 from src.interpolation.interpolators import (
@@ -317,17 +321,32 @@ pressure_regime_values = [
     for day in pressure_regime_days
 ]
 
-plot_pressure_regime_1d(
+plot_pressure_regime_cicle1(
     pressure_values=pressure_regime_values,
     x_values=x_values,
     time_days=pressure_regime_days,
     regime_names=pressure_regime_names,
     figures_directory=FIGURES_SIM_COMPRESSIBLE_TRANSIENT_ROBIN,
 )
+
+# Pressure profiles over all four cycles,
+# separated by operating regime
+plot_pressure_all_cycles_regimes_1d(
+    x_values=x_values,
+    pressure_values=p_values_deg1,
+    figures_directory=FIGURES_SIM_COMPRESSIBLE_TRANSIENT_ROBIN,
+)
+
+# Pressure profiles at the beginning of each operating stage
+plot_pressure_stage_starts_1d(
+    x_values=x_values,
+    pressure_values=p_values_deg1,
+    figures_directory=FIGURES_SIM_COMPRESSIBLE_TRANSIENT_ROBIN,
+)
 # ============================================================
 # Velocidade separada por regime
 
-plot_velocity_regime_1d(
+plot_velocity_regime_cicle1(
     x_values=x_cells,
     velocity_values=u_time_series,
     figures_directory=FIGURES_SIM_COMPRESSIBLE_TRANSIENT_ROBIN,
