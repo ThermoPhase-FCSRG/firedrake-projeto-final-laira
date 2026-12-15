@@ -46,6 +46,8 @@ from src.plotting.simulations.plot_1d import (
     plot_velocity_1d,
     plot_velocity_regime_cicle1,
     plot_velocity_comparison_1d,
+    plot_velocity_all_cycles_regimes_1d,
+    plot_velocity_stage_starts_1d,
 )
 from src.interpolation.interpolators import (
     build_Z_expression,
@@ -383,3 +385,18 @@ plot_velocity_comparison_1d(
     time_steps=steps_to_compare,
     figures_directory=FIGURES_SIM_COMPRESSIBLE_TRANSIENT_ROBIN,
 )
+
+# Velocity profiles over all four cycles
+plot_velocity_all_cycles_regimes_1d(
+    x_values=x_cells,
+    velocity_values=u_time_series,
+    figures_directory=FIGURES_SIM_COMPRESSIBLE_TRANSIENT_ROBIN,
+)
+
+#"""
+# Velocity profiles at the beginning of each operating stage
+plot_velocity_stage_starts_1d(
+    x_values=x_cells,
+    velocity_values=u_time_series,
+    figures_directory=FIGURES_SIM_COMPRESSIBLE_TRANSIENT_ROBIN,
+) #"""
