@@ -51,7 +51,8 @@ from src.plotting.simulations.plot_1d import (
 )
 from src.interpolation.interpolators import (
     build_Z_expression,
-    fp
+    fp,
+    build_mu_expression,
 )
 
 # Mesh definition
@@ -70,8 +71,8 @@ Vref = FunctionSpace(mesh, "CG", 1)
 ic = Constant(1.0)  # valor adimensionalizado
 
 # Trial and Test functions
-p = Function(V)
-p_k = Function(V)
+p = Function(V)   # pressão adimensional
+p_k = Function(V) # pressão adimensional no passo de tempo anterior
 v = TestFunction(V)
 
 p_injection_left = Constant(2.0)
@@ -190,8 +191,13 @@ Z_pk = build_Z_expression(p_k, p_c, T_a)
 A_p = p / Z_p       # auxiliar
 A_pk = p_k / Z_pk   # auxiliar
 
+# ==========================================
+# construção da viscosidade variável
+mu_expr = build_mu_expression(p, p_c, T_a)
+
+# ==========================
 # Residual variational formulation
-F = inner((A_p - A_pk) / dT, v) * dx + inner(A_p * grad(p), grad(v)) * dx
+F = inner((A_p - A_pk) / dT, v) * dx + inner((mu / mu_expr) * A_p * grad(p), grad(v)) * dx
 F -= f * v * dx
 F += Gamma_left * A_p * (p - p_injection_left) * v * ds(1)   # Robin condition at x=0
 F += Gamma_right * A_p * (p - p_production_right) * v * ds(2)  # Robin condition at x=L
@@ -262,7 +268,7 @@ for step in range(1, numero_de_dias + 1):
 
     # ===== Pós-processamento da velocidade (TRANSIENTE) =====
     # u_expr = -(kappa / mu) * p.dx(0)    # OBSERVAÇÃO: NÃO ESTÁ ADMENSIONALIZADA AINDA
-    u_expr =  -p.dx(0)  # adimensionalized Darcy velocity
+    u_expr =  -(mu / mu_expr) * p.dx(0)  # adimensionalized Darcy velocity
     u.project(u_expr)
     
 
